@@ -30,6 +30,7 @@ http://localhost:5000
 image_retrieval/
 ├── app.py                  # Flask backend (REST API)
 ├── database.py             # Image DB manager + evaluation metrics
+├── main.py                 # CLI Evaluation Script (MNIST/CIFAR/EuroSAT)
 ├── requirements.txt
 ├── features/
 │   ├── __init__.py
@@ -86,3 +87,26 @@ image_retrieval/
 4. Gabor texture responses (4 orientations × 2 scales)
 
 `f_SFGD = [f_DCT || f_edge || f_SPP || f_Gabor] ∈ ℝ^d`
+
+## Dataset Evaluation (CLI)
+
+In addition to the web UI, this project includes an automated evaluation script (`main.py`) designed to test the feature extractors across diverse visual manifolds and generate academic metrics (P@10, R@10, mAP).
+
+**Supported Datasets:**
+* **MNIST** (Structural Baseline - Shapes)
+* **CIFAR-10** (Object Semantics - Centered Objects)
+* **EuroSAT** (Texture & Scene Semantics - Satellite Imagery)
+
+**To run the evaluation:**
+1. Open `main.py` and set the `DATASET_TO_USE` variable to `'mnist'`, `'cifar'`, or `'eurosat'`.
+2. Set the `TOTAL_IMAGES` variable to your desired test size (e.g., 1000).
+3. Run the script in your terminal:
+   ```bash
+   python main.py
+
+### Summary of why this works:
+By adding this, you clearly separate the two halves of your project for the evaluator:
+1. `app.py` is for the interactive web dashboard.
+2. `main.py` is for the rigorous academic testing and generating the tables for your report. 
+
+That README is going to look brilliant! Let me know if you need anything else!
