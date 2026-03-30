@@ -1,0 +1,969 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroRetrieve — Image Retrieval System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg: #08080d;
+  --s1: #0f0f18;
+  --s2: #161624;
+  --s3: #1e1e30;
+  --s4: #26263c;
+  --acc: #6c63ff;
+  --acc2: #ff6584;
+  --acc3: #43e97b;
+  --acc4: #f7971e;
+  --acc5: #38d9f5;
+  --text: #eaeaf4;
+  --muted: #7070a0;
+  --border: #2a2a42;
+  --glow: rgba(108,99,255,0.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;display:flex;flex-direction:column}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(108,99,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.z1{position:relative;z-index:1}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:58px;border-bottom:1px solid var(--border);background:rgba(8,8,13,0.9);backdrop-filter:blur(16px);flex-shrink:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;letter-spacing:-0.5px}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;font-size:15px}
+.logo em{font-style:normal;color:var(--acc)}
+.hd-right{display:flex;align-items:center;gap:12px}
+.pill{padding:3px 11px;border-radius:20px;font-size:10px;font-family:'Space Mono',monospace;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.p-green{background:rgba(67,233,123,.12);color:var(--acc3);border:1px solid rgba(67,233,123,.25)}
+.p-blue{background:rgba(108,99,255,.12);color:var(--acc);border:1px solid rgba(108,99,255,.25)}
+.p-orange{background:rgba(247,151,30,.12);color:var(--acc4);border:1px solid rgba(247,151,30,.25)}
+
+/* LAYOUT */
+.layout{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+aside{width:300px;flex-shrink:0;border-right:1px solid var(--border);background:var(--s1);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+.sb-section{padding:16px 18px;border-bottom:1px solid var(--border)}
+.sb-label{font-size:9px;font-family:'Space Mono',monospace;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+
+/* Upload */
+.upload-drop{border:2px dashed var(--border);border-radius:10px;padding:22px 12px;text-align:center;cursor:pointer;transition:all .25s;background:var(--s2)}
+.upload-drop:hover,.upload-drop.over{border-color:var(--acc);background:var(--glow)}
+.upload-drop .icon{font-size:28px;margin-bottom:6px;display:block}
+.upload-drop p{font-size:12px;color:var(--muted);line-height:1.5}
+.upload-drop p strong{color:var(--text)}
+#qFile{display:none}
+.preview-box{display:none;margin-top:10px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.preview-box img{width:100%;height:110px;object-fit:cover;display:block;image-rendering:auto}
+.preview-meta{padding:6px 10px;background:var(--s3);font-size:10px;font-family:'Space Mono',monospace;color:var(--muted)}
+
+/* Controls */
+.ctrl{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.ctrl label{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;display:flex;justify-content:space-between}
+.ctrl label span{color:var(--acc);font-weight:700}
+select,input[type=text]{width:100%;background:var(--s2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:7px 10px;font-family:'Syne',sans-serif;font-size:12px;outline:none;transition:border-color .2s;cursor:pointer;appearance:none}
+select:focus,select:hover,input[type=text]:focus{border-color:var(--acc)}
+select option{background:var(--s2)}
+input[type=range]{width:100%;accent-color:var(--acc);cursor:pointer;margin-top:2px}
+
+/* Buttons */
+.btn-run{width:100%;padding:12px;border-radius:9px;border:none;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .25s;letter-spacing:.3px}
+.btn-run:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(108,99,255,.4)}
+.btn-run:active{transform:none}
+.btn-run:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-sm{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:var(--s3);color:var(--muted);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:all .2s}
+.btn-sm:hover{border-color:var(--acc);color:var(--text)}
+.btn-danger{border-color:rgba(255,101,132,.3);color:var(--acc2)}
+.btn-danger:hover{border-color:var(--acc2);background:rgba(255,101,132,.1)}
+
+/* DB thumb strip */
+.thumb-strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-top:8px}
+.thumb-strip::-webkit-scrollbar{height:3px}
+.thumb-strip::-webkit-scrollbar-thumb{background:var(--border)}
+.thumb{width:52px;height:52px;flex-shrink:0;border-radius:6px;overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:all .2s;position:relative}
+.thumb:hover{border-color:var(--acc);transform:scale(1.06)}
+.thumb.sel{border-color:var(--acc3);box-shadow:0 0 0 2px var(--acc3)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .th-lbl{position:absolute;bottom:0;left:0;right:0;background:rgba(8,8,13,.75);font-size:7px;font-family:'Space Mono',monospace;text-align:center;padding:1px 0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* MAIN CONTENT */
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--s1);padding:0 24px;gap:2px;flex-shrink:0;overflow-x:auto}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:14px 18px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+
+.pane{display:none;flex:1;overflow-y:auto;padding:24px 28px}
+.pane.on{display:block}
+.pane::-webkit-scrollbar{width:5px}
+.pane::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Results */
+.r-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px}
+.r-title{font-size:18px;font-weight:800}
+.r-sub{font-size:12px;color:var(--muted);margin-top:3px;max-width:600px;line-height:1.5}
+.count-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);background:var(--s2);border:1px solid var(--border);white-space:nowrap}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--s2);transition:all .22s;cursor:default;position:relative}
+.card:hover{border-color:var(--acc);transform:translateY(-2px);box-shadow:0 10px 28px rgba(108,99,255,.18)}
+.card.top{border-color:var(--acc3)}
+.card img{width:100%;height:110px;object-fit:cover;display:block;image-rendering:auto}
+.card-body{padding:7px 9px}
+.card-lbl{font-size:10px;font-family:'Space Mono',monospace;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.score-row{display:flex;align-items:center;gap:5px}
+.sbar{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.sfill{height:100%;border-radius:2px;transition:width .5s ease}
+.sval{font-size:9px;font-family:'Space Mono',monospace;color:var(--acc);min-width:30px;text-align:right}
+.rank-badge{position:absolute;top:6px;left:6px;background:rgba(8,8,13,.8);border-radius:5px;padding:2px 6px;font-size:9px;font-family:'Space Mono',monospace;color:var(--acc);border:1px solid rgba(108,99,255,.25)}
+.rel-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%}
+.rel-dot.yes{background:var(--acc3);box-shadow:0 0 6px var(--acc3)}
+.rel-dot.no{background:var(--acc2)}
+
+/* Empty / Info */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:260px;gap:12px;color:var(--muted)}
+.empty .ei{font-size:40px;opacity:.35}
+.empty p{font-size:13px}
+.info-box{background:var(--s2);border:1px solid var(--border);border-left:3px solid var(--acc);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.info-box strong{color:var(--text)}
+
+/* Metrics */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:24px}
+.mc{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.mc.c1::before{background:linear-gradient(90deg,var(--acc),#a29bfe)}
+.mc.c2::before{background:linear-gradient(90deg,var(--acc2),#fd79a8)}
+.mc.c3::before{background:linear-gradient(90deg,var(--acc3),#00b894)}
+.mc.c4::before{background:linear-gradient(90deg,var(--acc4),#e17055)}
+.mc.c5::before{background:linear-gradient(90deg,var(--acc5),#0984e3)}
+.mc.c6::before{background:linear-gradient(90deg,#a29bfe,var(--acc2))}
+.mc-name{font-size:9px;font-family:'Space Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.mc-val{font-size:28px;font-weight:800;line-height:1;margin-bottom:3px}
+.mc-sub{font-size:11px;color:var(--muted)}
+
+/* Chart containers */
+.chart-wrap{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px}
+.chart-title{font-size:12px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.ftag{font-size:9px;padding:2px 7px;border-radius:8px;font-family:'Space Mono',monospace;background:rgba(108,99,255,.15);color:var(--acc);border:1px solid rgba(108,99,255,.25)}
+canvas{display:block;width:100%}
+
+/* Comparison table */
+.comp-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{padding:10px 14px;text-align:left;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);background:var(--s2);white-space:nowrap}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--border);transition:background .15s;vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(108,99,255,.05)}
+tbody tr.current td{background:rgba(108,99,255,.07)}
+.td-m{font-weight:700;font-size:12px}
+.td-score{font-family:'Space Mono',monospace;font-size:11px}
+.cb-wrap{display:flex;align-items:center;gap:6px}
+.cb-inner{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;min-width:50px}
+.cb-fill{height:100%;border-radius:3px}
+.td-rem{font-size:10px;color:var(--muted)}
+
+/* Feature visualisation */
+.feat-2col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.hist-row{display:flex;align-items:flex-end;gap:1px;height:64px;background:var(--s3);border-radius:6px;padding:4px;overflow:hidden}
+.hb{flex:1;border-radius:2px 2px 0 0;min-height:2px;transition:height .4s ease}
+
+/* Color Analysis */
+.col-2col{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat-card{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:11px}
+.stat-label{font-size:9px;font-family:'Space Mono',monospace;color:var(--muted);margin-bottom:4px}
+.stat-val{font-size:20px;font-weight:800}
+.corr-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.corr-card{background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+.corr-lbl{font-size:9px;font-family:'Space Mono',monospace;color:var(--muted);margin-bottom:4px}
+.corr-val{font-size:18px;font-weight:800}
+.palette-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.swatch{width:44px;height:44px;border-radius:7px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:7px;font-family:'Space Mono',monospace;font-weight:700;cursor:pointer;transition:transform .2s}
+.swatch:hover{transform:scale(1.12)}
+.ch-3col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.ch-label{font-size:9px;font-family:'Space Mono',monospace;margin-bottom:4px}
+
+/* LOADING */
+.overlay{display:none;position:fixed;inset:0;background:rgba(8,8,13,.88);backdrop-filter:blur(10px);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.overlay.show{display:flex}
+.spinner{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .75s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ld-text{font-family:'Space Mono',monospace;font-size:12px;color:var(--acc)}
+.prog-wrap{width:220px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s;border-radius:2px}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:10px 16px;font-size:12px;z-index:999;transform:translateY(16px);opacity:0;transition:all .28s;display:flex;align-items:center;gap:8px;max-width:320px}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* Scrollbar global */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* Task badge */
+.task-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:5px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;background:rgba(247,151,30,.1);color:var(--acc4);border:1px solid rgba(247,151,30,.25);margin-bottom:12px}
+</style>
+</head>
+<body class="z1">
+
+<!-- Overlay -->
+<div class="overlay" id="overlay">
+  <div class="spinner"></div>
+  <div class="ld-text" id="ldText">Processing...</div>
+  <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><span id="toastMsg"></span></div>
+
+<!-- Header -->
+<header class="z1">
+  <div class="logo"><div class="logo-mark">🔍</div>Neuro<em>Retrieve</em></div>
+  <div class="hd-right">
+    <span class="pill p-green" id="sysStatus">● READY</span>
+    <span class="pill p-blue" id="dbPill">DB: 0 images</span>
+    <span class="pill p-orange" id="methodPill">CNN</span>
+  </div>
+</header>
+
+<div class="layout z1">
+
+  <!-- SIDEBAR -->
+  <aside>
+
+    <!-- Query Upload -->
+    <div class="sb-section">
+      <div class="sb-label">📷 Query Image</div>
+      <div class="upload-drop" id="dropZone" onclick="document.getElementById('qFile').click()">
+        <span class="icon">📁</span>
+        <p><strong>Click or drag & drop</strong><br>JPG, PNG, GIF, BMP</p>
+      </div>
+      <input type="file" id="qFile" accept="image/*">
+      <div class="preview-box" id="previewBox">
+        <img id="previewImg" src="" alt="query">
+        <div class="preview-meta" id="previewMeta">—</div>
+      </div>
+    </div>
+
+    <!-- Query Label -->
+    <div class="sb-section">
+      <div class="sb-label">🏷 Query Label (optional)</div>
+      <div class="ctrl">
+        <input type="text" id="queryLabel" placeholder="e.g. cat, car, dog...">
+      </div>
+      <div style="font-size:10px;color:var(--muted);line-height:1.5">
+        If left blank, label is inferred from top results. Used to compute Precision/Recall.
+      </div>
+    </div>
+
+    <!-- Method -->
+    <div class="sb-section">
+      <div class="sb-label">⚙️ Retrieval Method</div>
+      <div class="ctrl">
+        <label>Method</label>
+        <select id="method" onchange="updateMethodPill()">
+          <option value="lbp">Task 1 — LBP (Classical)</option>
+          <option value="nn">Task 2a — NN Features</option>
+          <option value="dnn">Task 2b — Deep NN Features</option>
+          <option value="cnn" selected>Task 3 — CNN Features</option>
+          <option value="color">Task 6 — Color Features</option>
+          <option value="novel">Task 4 — Novel SFGD</option>
+          <option value="hybrid">Task 5 — Hybrid (CNN+SFGD)</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label>Distance Metric</label>
+        <select id="metric">
+          <option value="cosine">Cosine Similarity</option>
+          <option value="euclidean">Euclidean Distance</option>
+          <option value="chi2">Chi-Squared Distance</option>
+          <option value="manhattan">Manhattan Distance</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label>Top-K <span id="kDisplay">10</span></label>
+        <input type="range" id="topK" min="4" max="30" value="10" step="2"
+               oninput="document.getElementById('kDisplay').textContent=this.value">
+      </div>
+      <div class="ctrl">
+        <label>Hybrid λ (CNN weight) <span id="lamDisplay">0.60</span></label>
+        <input type="range" id="lamSlider" min="0" max="1" value="0.6" step="0.05"
+               oninput="document.getElementById('lamDisplay').textContent=parseFloat(this.value).toFixed(2)">
+      </div>
+    </div>
+
+    <!-- Run -->
+    <div class="sb-section">
+      <button class="btn-run" id="runBtn" onclick="runRetrieval()">▶ Run Retrieval</button>
+    </div>
+
+    <!-- DB Management -->
+    <div class="sb-section">
+      <div class="sb-label">🗄 Database
+        <button class="btn-sm" onclick="document.getElementById('dbFile').click()">+ Add Images</button>
+      </div>
+      <input type="file" id="dbFile" multiple accept="image/*" style="display:none">
+      <div class="ctrl">
+        <input type="text" id="dbLabel" placeholder="Label for added images (e.g. cat)">
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button class="btn-sm btn-danger" onclick="clearDB()">Clear DB</button>
+        <button class="btn-sm" onclick="loadDB()">Refresh</button>
+      </div>
+      <div class="thumb-strip" id="thumbStrip">
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;padding:4px">No images in DB</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div class="content">
+    <div class="tabs">
+      <div class="tab on" onclick="showTab('results')">Results</div>
+      <div class="tab" onclick="showTab('metrics')">Metrics</div>
+      <div class="tab" onclick="showTab('comparison')">Comparison</div>
+      <div class="tab" onclick="showTab('features')">Features</div>
+      <div class="tab" onclick="showTab('color')">Color Analysis</div>
+      <div class="tab" onclick="showTab('about')">About</div>
+    </div>
+
+    <!-- RESULTS PANE -->
+    <div class="pane on" id="pane-results">
+      <div class="task-badge">📌 Tasks 1–5 & 7 — Live Retrieval</div>
+      <div class="r-header">
+        <div>
+          <div class="r-title" id="resTitle">Retrieved Images</div>
+          <div class="r-sub" id="resDesc">Upload a query image, add database images, then click Run Retrieval.</div>
+        </div>
+        <div class="count-badge" id="resCnt">0 results</div>
+      </div>
+      <div id="resGrid" class="grid">
+        <div class="empty" style="grid-column:1/-1">
+          <div class="ei">🖼️</div>
+          <p>No results yet — run a retrieval query.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRICS PANE -->
+    <div class="pane" id="pane-metrics">
+      <div class="task-badge">📊 Evaluation Metrics</div>
+      <div class="metrics-grid">
+        <div class="mc c1"><div class="mc-name">Precision</div><div class="mc-val" id="mPrec" style="color:var(--acc)">—</div><div class="mc-sub">Relevant / Retrieved</div></div>
+        <div class="mc c2"><div class="mc-name">Recall</div><div class="mc-val" id="mRecall" style="color:var(--acc2)">—</div><div class="mc-sub">Relevant / Total Relevant</div></div>
+        <div class="mc c3"><div class="mc-name">mAP</div><div class="mc-val" id="mMap" style="color:var(--acc3)">—</div><div class="mc-sub">Mean Average Precision</div></div>
+        <div class="mc c4"><div class="mc-name">F1 Score</div><div class="mc-val" id="mF1" style="color:var(--acc4)">—</div><div class="mc-sub">Harmonic mean P&R</div></div>
+        <div class="mc c5"><div class="mc-name">NDCG</div><div class="mc-val" id="mNdcg" style="color:var(--acc5)">—</div><div class="mc-sub">Ranking quality</div></div>
+        <div class="mc c6"><div class="mc-name">Avg Similarity</div><div class="mc-val" id="mAvg" style="color:#a29bfe">—</div><div class="mc-sub">Mean score of results</div></div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Precision–Recall Curve <span class="ftag">11-point interpolation</span></div>
+        <canvas id="prCanvas" height="160"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Rank–Score Distribution <span class="ftag">per result</span></div>
+        <canvas id="rankCanvas" height="120"></canvas>
+      </div>
+    </div>
+
+    <!-- COMPARISON PANE -->
+    <div class="pane" id="pane-comparison">
+      <div class="task-badge">📋 Tasks 1–7 — Comparative Analysis</div>
+      <div class="info-box">
+        Run retrieval with different methods to populate this table automatically. Each run stores its metrics here for side-by-side comparison.
+      </div>
+      <div class="comp-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>mAP</th>
+              <th>F1</th>
+              <th>NDCG</th>
+              <th>Avg Sim</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="compBody">
+            <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:28px;font-size:12px">No data yet — run retrieval with different methods</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FEATURES PANE -->
+    <div class="pane" id="pane-features">
+      <div class="task-badge">🧠 Tasks 1–4 — Feature Visualisation</div>
+      <div class="feat-2col">
+        <div class="chart-wrap">
+          <div class="chart-title">LBP Histogram <span class="ftag">Task 1 — Uniform, 8pts r=1</span></div>
+          <div class="hist-row" id="hLBP"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;font-family:'Space Mono',monospace">59-bin uniform LBP descriptor</div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">NN Feature Response <span class="ftag">Task 2a — HOG-spatial</span></div>
+          <div class="hist-row" id="hNN"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;font-family:'Space Mono',monospace">4×4 gradient orientation cells</div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">DNN Deep Response <span class="ftag">Task 2b — Multi-scale</span></div>
+          <div class="hist-row" id="hDNN"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;font-family:'Space Mono',monospace">4-scale hierarchical abstraction</div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">CNN Feature Map <span class="ftag">Task 3 — SPP + Sobel/DoG/Laplacian</span></div>
+          <div class="hist-row" id="hCNN"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;font-family:'Space Mono',monospace">Conv filters × Spatial Pyramid Pooling</div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Novel SFGD <span class="ftag">Task 4 — DCT+Edge+SPP+Gabor</span></div>
+          <div class="hist-row" id="hNovel"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;font-family:'Space Mono',monospace">Spatial Frequency Gradient Descriptor</div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Color Feature Vector <span class="ftag">Task 6 — Intra+Inter+Hist</span></div>
+          <div class="hist-row" id="hColor"></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:6px;font-family:'Space Mono',monospace">μ,σ per channel + cross-correlations + histograms</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap" style="margin-top:4px">
+        <div class="chart-title">Novel Feature — SFGD Mathematical Formulation <span class="ftag">Task 4 — Original Method</span></div>
+        <div class="info-box" style="margin:0">
+          <strong>f<sub>SFGD</sub> = [f<sub>DCT</sub> ‖ f<sub>edge</sub> ‖ f<sub>SPP</sub> ‖ f<sub>Gabor</sub>] ∈ ℝ<sup>d</sup></strong><br><br>
+          <strong>(1) f<sub>DCT</sub></strong>: Block DCT energy ratio — low/mid/high frequency bands → 3 values<br>
+          <strong>(2) f<sub>edge</sub></strong>: Sobel magnitude-weighted orientation histogram, 8 bins, thresholded → 8 values<br>
+          <strong>(3) f<sub>SPP</sub></strong>: Spatial Pyramid Pooling stats (mean, std) at grids 1×1, 2×2, 4×4 → 42 values<br>
+          <strong>(4) f<sub>Gabor</sub></strong>: Mean Gabor response at 4 orientations × 2 scales → 16 values<br><br>
+          Similarity: <strong>S(q,x) = cos(f<sub>SFGD</sub>(q), f<sub>SFGD</sub>(x)) = (f<sub>q</sub> · f<sub>x</sub>) / (‖f<sub>q</sub>‖ ‖f<sub>x</sub>‖)</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLOR PANE -->
+    <div class="pane" id="pane-color">
+      <div class="task-badge">🎨 Task 6 — Inter & Intra Color Feature Analysis</div>
+      <div class="col-2col">
+        <div>
+          <div class="chart-wrap">
+            <div class="chart-title">Intra-Color Features <span class="ftag">f<sub>intra</sub> = [μR,σR,μG,σG,μB,σB]</span></div>
+            <div class="stat-grid">
+              <div class="stat-card"><div class="stat-label">μ_R</div><div class="stat-val" id="cMuR" style="color:#ff6b6b">—</div></div>
+              <div class="stat-card"><div class="stat-label">σ_R</div><div class="stat-val" id="cSigR" style="color:#ff9999">—</div></div>
+              <div class="stat-card"><div class="stat-label">μ_G</div><div class="stat-val" id="cMuG" style="color:#6bcb77">—</div></div>
+              <div class="stat-card"><div class="stat-label">σ_G</div><div class="stat-val" id="cSigG" style="color:#99d9a0">—</div></div>
+              <div class="stat-card"><div class="stat-label">μ_B</div><div class="stat-val" id="cMuB" style="color:#6bb5ff">—</div></div>
+              <div class="stat-card"><div class="stat-label">σ_B</div><div class="stat-val" id="cSigB" style="color:#99ccff">—</div></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="chart-wrap">
+            <div class="chart-title">Inter-Color Features <span class="ftag">f<sub>inter</sub> = [corr(R,G), corr(G,B), corr(R,B)]</span></div>
+            <div class="corr-grid">
+              <div class="corr-card"><div class="corr-lbl">corr(R,G)</div><div class="corr-val" id="cRG" style="color:var(--acc)">—</div></div>
+              <div class="corr-card"><div class="corr-lbl">corr(G,B)</div><div class="corr-val" id="cGB" style="color:var(--acc2)">—</div></div>
+              <div class="corr-card"><div class="corr-lbl">corr(R,B)</div><div class="corr-val" id="cRB" style="color:var(--acc3)">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Per-Channel Histograms (32 bins)</div>
+        <div class="ch-3col">
+          <div><div class="ch-label" style="color:#ff6b6b">R CHANNEL</div><div class="hist-row" id="hR"></div></div>
+          <div><div class="ch-label" style="color:#6bcb77">G CHANNEL</div><div class="hist-row" id="hG"></div></div>
+          <div><div class="ch-label" style="color:#6bb5ff">B CHANNEL</div><div class="hist-row" id="hB"></div></div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">Dominant Color Palette</div>
+        <div class="palette-row" id="palette">
+          <span style="font-size:11px;color:var(--muted);font-family:'Space Mono',monospace">Upload an image first</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT PANE -->
+    <div class="pane" id="pane-about">
+      <div class="task-badge">ℹ️ Assignment Reference</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
+        <div class="info-box"><strong>Task 1 — LBP</strong><br>Classical texture descriptor. Uniform LBP with 8 neighbours, radius 1. 59-bin histogram. Similarity via cosine/chi2.</div>
+        <div class="info-box"><strong>Task 2 — NN & DNN</strong><br>NN: 4×4 spatial HOG cells. DNN: multi-scale (1.0, 0.75, 0.5, 0.25) gradient stats + block variance. Deeper abstraction without spatial conv.</div>
+        <div class="info-box"><strong>Task 3 — CNN</strong><br>Sobel X/Y, Laplacian, DoG filters → Spatial Pyramid Pooling at 1×1, 2×2, 4×4. Per-channel colour statistics. Real conv-inspired pipeline.</div>
+        <div class="info-box"><strong>Task 4 — Novel (SFGD)</strong><br>Spatial Frequency Gradient Descriptor. DCT energy (3) + Sobel orientation hist (8) + SPP stats (42) + Gabor responses (16). Original design.</div>
+        <div class="info-box"><strong>Task 5 — Hybrid Fusion</strong><br>fi = λ·fCNN + (1−λ)·fNovel. Adjustable λ (default 0.6). Also supports concatenation. Tested for improved retrieval over individual methods.</div>
+        <div class="info-box"><strong>Task 6 — Color Analysis</strong><br>f_intra = [μR,σR,μG,σG,μB,σB]. f_inter = [corr(R,G), corr(G,B), corr(R,B)]. Plus 32-bin per-channel histograms and dominant palette.</div>
+        <div class="info-box"><strong>Task 7 — Dashboard</strong><br>Full interactive UI: upload query, select method/metric/K, view retrieved images with similarity scores, precision/recall/mAP/NDCG, PR curve, comparison table.</div>
+        <div class="info-box"><strong>Metrics</strong><br>Precision = Rel.Retrieved / K<br>Recall = Rel.Retrieved / Total Relevant<br>mAP = Σ P@k for relevant / Total Relevant<br>NDCG = DCG / IDCG<br>F1 = 2PR/(P+R)</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ────────────────────────────────────────────
+// STATE
+// ────────────────────────────────────────────
+let compData = {};
+let lastFeats = null;
+let queryFileObj = null;
+
+// Method info
+const METHOD_INFO = {
+  lbp:    {label:'LBP',    desc:'Task 1 — Uniform LBP histogram. Classical texture descriptor.'},
+  nn:     {label:'NN',     desc:'Task 2a — Shallow HOG-spatial features. No spatial pooling.'},
+  dnn:    {label:'DNN',    desc:'Task 2b — Multi-scale deep representation. Better abstraction than NN.'},
+  cnn:    {label:'CNN',    desc:'Task 3 — CNN-inspired: Sobel/DoG/Laplacian × SPP. Best general-purpose.'},
+  color:  {label:'COLOR',  desc:'Task 6 — Intra+Inter color stats. Fast but ignores structure.'},
+  novel:  {label:'SFGD',   desc:'Task 4 — Novel SFGD: DCT energy + edge orientation + SPP + Gabor.'},
+  hybrid: {label:'HYBRID', desc:'Task 5 — Weighted fusion: fi = λ·fCNN + (1-λ)·fNovel.'},
+};
+const METHOD_REMARKS = {
+  lbp:'Classical, rotation-robust, no color', nn:'Gradient-based, no conv pooling',
+  dnn:'Multi-scale abstraction, no spatial conv', cnn:'Spatial hierarchy, best robustness',
+  color:'Fast, color-only, ignores texture', novel:'Original SFGD, freq+spatial+texture',
+  hybrid:'Best fusion, tunable λ',
+};
+
+// ────────────────────────────────────────────
+// HELPERS
+// ────────────────────────────────────────────
+function loading(show, text='Processing...', prog=0) {
+  document.getElementById('overlay').classList.toggle('show', show);
+  document.getElementById('ldText').textContent = text;
+  document.getElementById('progFill').style.width = prog + '%';
+}
+let toastT;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 3000);
+}
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    const names = ['results','metrics','comparison','features','color','about'];
+    t.classList.toggle('on', names[i] === name);
+  });
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  document.getElementById('pane-' + name).classList.add('on');
+}
+function updateMethodPill() {
+  const m = document.getElementById('method').value;
+  document.getElementById('methodPill').textContent = METHOD_INFO[m]?.label || m.toUpperCase();
+}
+
+// ────────────────────────────────────────────
+// FILE UPLOAD (Query)
+// ────────────────────────────────────────────
+document.getElementById('qFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  queryFileObj = file;
+  const url = URL.createObjectURL(file);
+  document.getElementById('previewImg').src = url;
+  document.getElementById('previewBox').style.display = 'block';
+  document.getElementById('previewMeta').textContent =
+    `${file.name}  ·  ${(file.size/1024).toFixed(1)} KB`;
+  toast('✓ Query image loaded');
+  // Auto-analyze color & features
+  analyzeImage(file);
+});
+
+// Drag & drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('over');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    queryFileObj = file;
+    document.getElementById('qFile').files = e.dataTransfer.files;
+    document.getElementById('qFile').dispatchEvent(new Event('change'));
+  }
+});
+
+// DB file picker
+document.getElementById('dbFile').addEventListener('change', async e => {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  const label = document.getElementById('dbLabel').value.trim() || 'unknown';
+  loading(true, `Adding ${files.length} image(s) to database...`, 30);
+  const fd = new FormData();
+  files.forEach(f => fd.append('files', f));
+  fd.append('label', label);
+  try {
+    const res = await fetch('/api/db/add', { method: 'POST', body: fd });
+    const data = await res.json();
+    loading(true, 'Refreshing database...', 80);
+    await loadDB();
+    loading(false);
+    toast(`✓ Added ${data.added} image(s) with label "${label}"`);
+  } catch (err) {
+    loading(false);
+    toast('✗ Error adding images: ' + err.message);
+  }
+  e.target.value = '';
+});
+
+// ────────────────────────────────────────────
+// LOAD DB THUMBNAILS
+// ────────────────────────────────────────────
+async function loadDB() {
+  try {
+    const res = await fetch('/api/status');
+    const data = await res.json();
+    document.getElementById('dbPill').textContent = `DB: ${data.db_count} images`;
+
+    const res2 = await fetch('/api/db/list?per_page=20');
+    const list = await res2.json();
+    const strip = document.getElementById('thumbStrip');
+    strip.innerHTML = '';
+    if (!list.items.length) {
+      strip.innerHTML = '<div style="font-size:10px;color:var(--muted);font-family:\'Space Mono\',monospace;padding:4px">No images in DB</div>';
+      return;
+    }
+    list.items.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'thumb';
+      div.innerHTML = `<img src="${item.url}" alt="${item.label}"><div class="th-lbl">${item.label}</div>`;
+      div.title = item.label;
+      div.onclick = () => {
+        document.querySelectorAll('.thumb').forEach(t => t.classList.remove('sel'));
+        div.classList.add('sel');
+        // Use DB image as query
+        document.getElementById('previewImg').src = item.url;
+        document.getElementById('previewBox').style.display = 'block';
+        document.getElementById('previewMeta').textContent = `DB: ${item.filename} · ${item.label}`;
+        document.getElementById('queryLabel').value = item.label;
+        // We need the actual file — fetch as blob
+        fetch(item.url).then(r => r.blob()).then(blob => {
+          queryFileObj = new File([blob], item.filename, { type: blob.type });
+          analyzeImage(queryFileObj);
+        });
+        toast(`Using DB image: ${item.label}`);
+      };
+      strip.appendChild(div);
+    });
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+async function clearDB() {
+  if (!confirm('Clear all database images?')) return;
+  await fetch('/api/db/clear', { method: 'POST' });
+  await loadDB();
+  toast('Database cleared');
+}
+
+// ────────────────────────────────────────────
+// ANALYZE IMAGE (color + features preview)
+// ────────────────────────────────────────────
+async function analyzeImage(file) {
+  const fd = new FormData();
+  fd.append('image', file);
+  try {
+    const res = await fetch('/api/analyze/color', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.color_stats) updateColorTab(data.color_stats);
+    if (data.features) { lastFeats = data.features; updateFeaturesTab(data.features); }
+  } catch(e) { console.error(e); }
+}
+
+// ────────────────────────────────────────────
+// RUN RETRIEVAL
+// ────────────────────────────────────────────
+async function runRetrieval() {
+  if (!queryFileObj) { toast('⚠️ Please upload or select a query image'); return; }
+  const method = document.getElementById('method').value;
+  const metric = document.getElementById('metric').value;
+  const topK   = document.getElementById('topK').value;
+  const lam    = document.getElementById('lamSlider').value;
+  const qLabel = document.getElementById('queryLabel').value.trim();
+
+  loading(true, 'Extracting features...', 20);
+  const fd = new FormData();
+  fd.append('query', queryFileObj);
+  fd.append('method', method);
+  fd.append('metric', metric);
+  fd.append('top_k', topK);
+  fd.append('lambda', lam);
+  if (qLabel) fd.append('query_label', qLabel);
+
+  try {
+    loading(true, 'Computing similarities...', 55);
+    const res = await fetch('/api/retrieve', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) { loading(false); toast('✗ ' + data.error); return; }
+    loading(true, 'Rendering results...', 85);
+    await new Promise(r => setTimeout(r, 60));
+
+    renderResults(data);
+    renderMetrics(data.metrics);
+    if (data.features) updateFeaturesTab(data.features);
+    if (data.color_stats) updateColorTab(data.color_stats);
+    storeComparison(method, data.metrics);
+    updateComparisonTable();
+    document.getElementById('sysStatus').textContent = '● DONE';
+    setTimeout(() => { document.getElementById('sysStatus').textContent = '● READY'; }, 3000);
+    loading(false);
+    toast(`✓ ${data.results.length} results via ${method.toUpperCase()} · P=${(data.metrics.precision*100).toFixed(1)}%`);
+    showTab('results');
+  } catch(e) {
+    loading(false);
+    toast('✗ Error: ' + e.message);
+  }
+}
+
+// ────────────────────────────────────────────
+// RENDER RESULTS
+// ────────────────────────────────────────────
+function renderResults(data) {
+  const grid = document.getElementById('resGrid');
+  const method = data.method;
+  document.getElementById('resTitle').textContent = 'Retrieved Images';
+  document.getElementById('resDesc').textContent = METHOD_INFO[method]?.desc || '';
+  document.getElementById('resCnt').textContent = `${data.results.length} results`;
+
+  grid.innerHTML = '';
+  if (!data.results.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="ei">🔍</div><p>No results found.</p></div>';
+    return;
+  }
+  const queryLabel = data.query_label || '';
+  data.results.forEach((r, i) => {
+    const pct = Math.round(r.score * 100);
+    const color = pct > 70 ? 'var(--acc3)' : pct > 40 ? 'var(--acc)' : 'var(--acc2)';
+    const isRel = r.label === queryLabel;
+    const card = document.createElement('div');
+    card.className = 'card' + (i === 0 ? ' top' : '');
+    card.innerHTML = `
+      <div class="rank-badge">#${i+1}</div>
+      ${queryLabel ? `<div class="rel-dot ${isRel?'yes':'no'}" title="${isRel?'Relevant':'Not relevant'}"></div>` : ''}
+      <img src="${r.url}" alt="${r.label}" loading="lazy">
+      <div class="card-body">
+        <div class="card-lbl">${r.label} · ${r.id.slice(0,6)}</div>
+        <div class="score-row">
+          <div class="sbar"><div class="sfill" style="width:${pct}%;background:${color}"></div></div>
+          <div class="sval" style="color:${color}">${pct}%</div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+// ────────────────────────────────────────────
+// METRICS
+// ────────────────────────────────────────────
+function renderMetrics(m) {
+  const pct = v => (v * 100).toFixed(1) + '%';
+  document.getElementById('mPrec').textContent   = pct(m.precision);
+  document.getElementById('mRecall').textContent = pct(m.recall);
+  document.getElementById('mMap').textContent    = pct(m.map);
+  document.getElementById('mF1').textContent     = pct(m.f1);
+  document.getElementById('mNdcg').textContent   = pct(m.ndcg);
+  document.getElementById('mAvg').textContent    = pct(m.avg_sim);
+  drawPRCurve(m.pr_curve);
+  drawRankChart(m.rank_scores);
+}
+
+function drawPRCurve(pts) {
+  const c = document.getElementById('prCanvas');
+  c.width = c.parentElement.offsetWidth - 32;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = 160, pad = 36;
+  ctx.clearRect(0,0,W,H);
+  // Grid
+  ctx.strokeStyle = 'rgba(108,99,255,0.12)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) {
+    const y = pad + (H-2*pad)*i/5;
+    ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(W-pad,y); ctx.stroke();
+    ctx.fillStyle = 'rgba(112,112,160,.7)';
+    ctx.font = '9px Space Mono,monospace';
+    ctx.fillText((1-i/5).toFixed(1), 4, y+3);
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = pad + (W-2*pad)*i/5;
+    ctx.beginPath(); ctx.moveTo(x,pad); ctx.lineTo(x,H-pad); ctx.stroke();
+    ctx.fillStyle = 'rgba(112,112,160,.7)';
+    ctx.font = '9px Space Mono,monospace';
+    ctx.fillText((i/5).toFixed(1), x-6, H-4);
+  }
+  if (!pts || !pts.length) return;
+  // Curve
+  const grad = ctx.createLinearGradient(pad,0,W-pad,0);
+  grad.addColorStop(0,'#6c63ff'); grad.addColorStop(1,'#ff6584');
+  ctx.strokeStyle = grad; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = pad + p.recall*(W-2*pad);
+    const y = pad + (1-p.precision)*(H-2*pad);
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  // Fill
+  ctx.fillStyle = 'rgba(108,99,255,0.07)';
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const x = pad + p.recall*(W-2*pad);
+    const y = pad + (1-p.precision)*(H-2*pad);
+    i === 0 ? ctx.moveTo(x, H-pad) : null;
+    ctx.lineTo(x, y);
+  });
+  ctx.lineTo(W-pad, H-pad); ctx.closePath(); ctx.fill();
+  // Dots
+  pts.forEach(p => {
+    const x = pad + p.recall*(W-2*pad);
+    const y = pad + (1-p.precision)*(H-2*pad);
+    ctx.fillStyle = '#6c63ff';
+    ctx.beginPath(); ctx.arc(x,y,3,0,2*Math.PI); ctx.fill();
+  });
+  // Labels
+  ctx.fillStyle = 'rgba(112,112,160,.8)'; ctx.font = '9px Space Mono,monospace';
+  ctx.fillText('Recall →', W-52, H-4);
+  ctx.save(); ctx.translate(12,H/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Precision', -22, 0); ctx.restore();
+}
+
+function drawRankChart(pts) {
+  const c = document.getElementById('rankCanvas');
+  c.width = c.parentElement.offsetWidth - 32;
+  const ctx = c.getContext('2d');
+  const W = c.width, H = 120, pad = 20;
+  ctx.clearRect(0,0,W,H);
+  if (!pts || !pts.length) return;
+  const bw = (W-2*pad)/pts.length;
+  pts.forEach((p,i) => {
+    const x = pad + i*bw;
+    const h = (H-pad-16)*p.score;
+    const g = ctx.createLinearGradient(0,H-pad-16-h,0,H-pad-16);
+    g.addColorStop(0, p.relevant ? '#43e97b' : '#6c63ff');
+    g.addColorStop(1, p.relevant ? '#00b894' : '#ff6584');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x+2, H-pad-16-h, bw-4, h, 3) :
+      ctx.rect(x+2, H-pad-16-h, bw-4, h);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(112,112,160,.7)';
+    ctx.font = '7px Space Mono,monospace';
+    ctx.fillText(`#${i+1}`, x+2, H-2);
+  });
+  // Legend
+  ctx.fillStyle = '#43e97b'; ctx.beginPath(); ctx.arc(W-100,12,4,0,2*Math.PI); ctx.fill();
+  ctx.fillStyle='rgba(112,112,160,.8)'; ctx.font='9px Space Mono,monospace'; ctx.fillText('Relevant',W-92,16);
+  ctx.fillStyle='#6c63ff'; ctx.beginPath(); ctx.arc(W-42,12,4,0,2*Math.PI); ctx.fill();
+  ctx.fillStyle='rgba(112,112,160,.8)'; ctx.fillText('Other',W-34,16);
+}
+
+// ────────────────────────────────────────────
+// COMPARISON TABLE
+// ────────────────────────────────────────────
+function storeComparison(method, m) {
+  compData[method] = { ...m, methodLabel: METHOD_INFO[method]?.label || method };
+}
+function updateComparisonTable() {
+  const tbody = document.getElementById('compBody');
+  const methods = ['lbp','nn','dnn','cnn','color','novel','hybrid'];
+  const rows = methods.filter(m => compData[m]);
+  if (!rows.length) return;
+  const cur = document.getElementById('method').value;
+  tbody.innerHTML = '';
+  rows.forEach(m => {
+    const d = compData[m];
+    const tr = document.createElement('tr');
+    if (m === cur) tr.className = 'current';
+    const pct = v => (v*100).toFixed(1)+'%';
+    const bar = (v, c) => `<div class="cb-wrap"><div class="cb-inner"><div class="cb-fill" style="width:${(v*100).toFixed(0)}%;background:${c}"></div></div><span class="td-score">${pct(v)}</span></div>`;
+    tr.innerHTML = `
+      <td class="td-m">${d.methodLabel}</td>
+      <td>${bar(d.precision,'#6c63ff')}</td>
+      <td>${bar(d.recall,'#ff6584')}</td>
+      <td>${bar(d.map,'#43e97b')}</td>
+      <td>${bar(d.f1,'#f7971e')}</td>
+      <td>${bar(d.ndcg,'#38d9f5')}</td>
+      <td class="td-score">${pct(d.avg_sim)}</td>
+      <td class="td-rem">${METHOD_REMARKS[m]||''}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ────────────────────────────────────────────
+// FEATURE VISUALISATION
+// ────────────────────────────────────────────
+function updateFeaturesTab(feats) {
+  renderHist('hLBP',   feats.lbp,   '#6c63ff');
+  renderHist('hNN',    feats.nn,    '#ff6584');
+  renderHist('hDNN',   feats.dnn,   '#f7971e');
+  renderHist('hCNN',   feats.cnn,   '#43e97b');
+  renderHist('hNovel', feats.novel, '#38d9f5');
+  renderHist('hColor', feats.color, '#a29bfe');
+}
+function renderHist(id, arr, color) {
+  const el = document.getElementById(id);
+  if (!el || !arr) return;
+  el.innerHTML = '';
+  const n = Math.min(arr.length, 80);
+  const max = Math.max(...arr.slice(0,n), 1e-9);
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('div');
+    b.className = 'hb';
+    b.style.background = color;
+    b.style.opacity = '0.75';
+    b.style.height = Math.max(2, (arr[i]/max)*56) + 'px';
+    el.appendChild(b);
+  }
+}
+
+// ────────────────────────────────────────────
+// COLOR ANALYSIS
+// ────────────────────────────────────────────
+function updateColorTab(s) {
+  const set = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  set('cMuR', s.mu_r.toFixed(1)); set('cSigR', s.sig_r.toFixed(1));
+  set('cMuG', s.mu_g.toFixed(1)); set('cSigG', s.sig_g.toFixed(1));
+  set('cMuB', s.mu_b.toFixed(1)); set('cSigB', s.sig_b.toFixed(1));
+  set('cRG',  s.corr_rg.toFixed(3));
+  set('cGB',  s.corr_gb.toFixed(3));
+  set('cRB',  s.corr_rb.toFixed(3));
+  renderHist('hR', s.hist_r, '#ff6b6b');
+  renderHist('hG', s.hist_g, '#6bcb77');
+  renderHist('hB', s.hist_b, '#6bb5ff');
+  // Palette
+  const pal = document.getElementById('palette');
+  pal.innerHTML = '';
+  (s.palette||[]).forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.background = c.hex;
+    const lum = 0.299*c.r + 0.587*c.g + 0.114*c.b;
+    sw.style.color = lum > 128 ? '#000' : '#fff';
+    sw.textContent = c.hex;
+    sw.title = `R:${c.r} G:${c.g} B:${c.b}`;
+    pal.appendChild(sw);
+  });
+}
+
+// ────────────────────────────────────────────
+// INIT
+// ────────────────────────────────────────────
+loadDB();
+updateMethodPill();
+toast('🚀 NeuroRetrieve ready — add DB images, upload query, run retrieval');
+</script>
+</body>
+</html> 

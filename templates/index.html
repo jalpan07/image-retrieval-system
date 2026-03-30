@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Retrieval System</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --success: #10b981;
+        --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text-main); line-height: 1.5; padding: 2rem; }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 { font-size: 2rem; font-weight: 700; color: var(--text-main); }
+    header p { color: var(--text-muted); font-size: 0.95rem; margin-top: 0.5rem; }
+
+    .container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 350px 1fr; gap: 2rem; align-items: start; }
+    
+    @media (max-width: 900px) {
+        .container { grid-template-columns: 1fr; }
+    }
+
+    /* Panels */
+    .panel { background: var(--card); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+    .panel-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+
+    /* Forms & Inputs */
+    .form-group { margin-bottom: 1.2rem; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    select, input[type="text"], input[type="range"] { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 0.95rem; outline: none; transition: border-color 0.2s; }
+    select:focus, input[type="text"]:focus { border-color: var(--primary); }
+
+    /* Range Slider display */
+    .range-header { display: flex; justify-content: space-between; align-items: center; }
+    .range-val { font-weight: 700; color: var(--primary); }
+
+    /* Upload Box */
+    .upload-box { border: 2px dashed var(--border); border-radius: 8px; padding: 2rem 1rem; text-align: center; cursor: pointer; transition: all 0.2s; background: #f8fafc; margin-bottom: 1rem; }
+    .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
+    .upload-box p { font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem; }
+    .upload-box svg { width: 32px; height: 32px; color: var(--primary); }
+    #preview-img { max-width: 100%; max-height: 200px; border-radius: 6px; display: none; margin: 0 auto; }
+
+    /* Buttons */
+    .btn { display: block; width: 100%; padding: 0.75rem; border: none; border-radius: 6px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: background 0.2s; text-align: center; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); margin-top: 0.5rem; }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    /* Metrics Bar */
+    .metrics-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+    .metric-card { flex: 1; background: var(--card); padding: 1rem; border-radius: var(--radius); border: 1px solid var(--border); text-align: center; }
+    .metric-label { font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+    .metric-val { font-size: 1.5rem; font-weight: 700; color: var(--primary); margin-top: 0.25rem; }
+
+    /* Results Grid */
+    .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+    .result-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; position: relative; transition: transform 0.2s; }
+    .result-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-color: var(--primary); }
+    .result-img { width: 100%; height: 140px; object-fit: cover; display: block; }
+    .result-info { padding: 0.75rem; }
+    .result-class { font-weight: 600; font-size: 0.9rem; display: block; text-transform: capitalize; }
+    .result-score { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; display: flex; justify-content: space-between;}
+    .rank-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.7); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+    
+    .empty-state { text-align: center; padding: 3rem; color: var(--text-muted); grid-column: 1 / -1; }
+
+    /* Loading Overlay */
+    .loader { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.8); z-index: 50; align-items: center; justify-content: center; flex-direction: column; font-weight: 600; color: var(--primary); }
+    .loader.active { display: flex; }
+    .spinner { border: 4px solid #e2e8f0; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 1rem; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    
+    #db-status { font-size: 0.8rem; color: var(--success); text-align: center; margin-top: 0.5rem; font-weight: 600;}
+</style>
+</head>
+<body>
+
+<div class="loader" id="loader">
+    <div class="spinner"></div>
+    <span id="loader-text">Processing...</span>
+</div>
+
+<header>
+    <h1>Image Retrieval System</h1>
+    <p>Upload a query, choose a feature extraction method, and find similar images.</p>
+</header>
+
+<div class="container">
+    <aside>
+        <div class="panel">
+            <h2 class="panel-title">1. Setup Query</h2>
+            
+            <input type="file" id="queryFile" accept="image/*" style="display: none;">
+            <div class="upload-box" id="uploadBox" onclick="document.getElementById('queryFile').click()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                <p id="upload-text">Click to upload Query Image</p>
+                <img id="preview-img" src="" alt="Preview">
+            </div>
+
+            <div class="form-group">
+                <label>Query True Class (Optional)</label>
+                <input type="text" id="queryLabel" placeholder="e.g. cat, car, dog...">
+            </div>
+
+            <div class="form-group">
+                <label>Extraction Method</label>
+                <select id="method">
+                    <option value="cnn">CNN Features (ResNet)</option>
+                    <option value="lbp">LBP (Classical Texture)</option>
+                    <option value="nn">NN (Shallow Features)</option>
+                    <option value="dnn">DNN (Deep Features)</option>
+                    <option value="color">Color Features</option>
+                    <option value="novel">Proposed SFGD</option>
+                    <option value="hybrid">Hybrid (CNN + Proposed)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <div class="range-header">
+                    <label>Retrieve Top-K</label>
+                    <span class="range-val" id="k-val">10</span>
+                </div>
+                <input type="range" id="topK" min="1" max="50" value="10" oninput="document.getElementById('k-val').textContent = this.value">
+            </div>
+
+            <button class="btn btn-primary" onclick="runRetrieval()">Search Similar Images</button>
+        </div>
+
+        <div class="panel" style="margin-top: 1rem;">
+            <h2 class="panel-title">Database Management</h2>
+            <input type="file" id="dbFiles" multiple accept="image/*" style="display: none;">
+            <div class="form-group">
+                <input type="text" id="dbLabel" placeholder="Label for these images (e.g. cat)">
+            </div>
+            <button class="btn btn-outline" onclick="document.getElementById('dbFiles').click()">+ Add Images to Database</button>
+            <button class="btn btn-outline" onclick="clearDb()" style="color: #ef4444; border-color: #fca5a5;">Clear Database</button>
+            <div id="db-status"></div>
+        </div>
+    </aside>
+
+    <main>
+        <div class="metrics-bar">
+            <div class="metric-card">
+                <div class="metric-label">Inferred Class</div>
+                <div class="metric-val" id="m-class" style="color: #4f46e5;">---</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Precision</div>
+                <div class="metric-val" id="m-prec">0.00</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Recall</div>
+                <div class="metric-val" id="m-rec">0.00</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Mean Avg Precision</div>
+                <div class="metric-val" id="m-map">0.00</div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="panel-title">Retrieved Images (<span id="result-count">0</span>)</h2>
+            <div class="results-grid" id="resultsGrid">
+                <div class="empty-state">
+                    Please upload a query image and click Search to see results.
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    let queryFile = null;
+
+    // UI Helpers
+    function setLoad(active, text="Processing...") {
+        const loader = document.getElementById('loader');
+        document.getElementById('loader-text').innerText = text;
+        active ? loader.classList.add('active') : loader.classList.remove('active');
+    }
+
+    // Query Image Preview
+    document.getElementById('queryFile').addEventListener('change', function(e) {
+        if(e.target.files.length === 0) return;
+        queryFile = e.target.files[0];
+        
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            document.getElementById('upload-text').style.display = 'none';
+            const img = document.getElementById('preview-img');
+            img.src = event.target.result;
+            img.style.display = 'block';
+        }
+        reader.readAsDataURL(queryFile);
+
+        // Auto-guess label from filename if empty
+        if(!document.getElementById('queryLabel').value) {
+            document.getElementById('queryLabel').value = queryFile.name.split('_')[0].split('.')[0];
+        }
+    });
+
+    // Run Retrieval
+    async function runRetrieval() {
+        if(!queryFile) {
+            alert("Please upload a query image first!");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('query', queryFile);
+        formData.append('method', document.getElementById('method').value);
+        formData.append('top_k', document.getElementById('topK').value);
+        formData.append('metric', 'cosine'); // Defaulting to cosine similarity
+        
+        const trueLabel = document.getElementById('queryLabel').value.trim();
+        if(trueLabel) formData.append('query_label', trueLabel);
+
+        setLoad(true, "Extracting features and searching...");
+
+        try {
+            const response = await fetch('/api/retrieve', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await response.json();
+
+            if(!response.ok) throw new Error(data.error || "Retrieval failed");
+
+            renderResults(data.results);
+            renderMetrics(data.results, data.metrics, trueLabel);
+            
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            setLoad(false);
+        }
+    }
+
+    function renderResults(results) {
+        const grid = document.getElementById('resultsGrid');
+        document.getElementById('result-count').innerText = results.length;
+
+        if(!results || results.length === 0) {
+            grid.innerHTML = '<div class="empty-state">No matching images found. Is your database empty?</div>';
+            return;
+        }
+
+        grid.innerHTML = results.map((r, i) => `
+            <div class="result-card">
+                <span class="rank-badge">#${i + 1}</span>
+                <img src="${r.url}" alt="Result" class="result-img">
+                <div class="result-info">
+                    <span class="result-class">${r.label !== 'unknown' ? r.label : 'Unlabelled'}</span>
+                    <div class="result-score">
+                        <span>Similarity:</span>
+                        <strong>${parseFloat(r.score).toFixed(4)}</strong>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderMetrics(results, metrics, userLabel) {
+        // Infer Class: Take the label of the Top 1 retrieved result
+        let inferredClass = "Unknown";
+        if(results && results.length > 0 && results[0].label !== 'unknown') {
+            inferredClass = results[0].label;
+        }
+        document.getElementById('m-class').innerText = inferredClass;
+
+        if (metrics) {
+            document.getElementById('m-prec').innerText = parseFloat(metrics.precision).toFixed(3);
+            document.getElementById('m-rec').innerText = parseFloat(metrics.recall).toFixed(3);
+            document.getElementById('m-map').innerText = parseFloat(metrics.map).toFixed(3);
+        }
+    }
+
+    // Database additions (Helper functions so the app actually works)
+    document.getElementById('dbFiles').addEventListener('change', async function(e) {
+        if(e.target.files.length === 0) return;
+        
+        const label = document.getElementById('dbLabel').value.trim() || 'unknown';
+        const formData = new FormData();
+        formData.append('label', label);
+        for(let file of e.target.files) formData.append('files', file);
+
+        setLoad(true, `Adding ${e.target.files.length} images to DB...`);
+        try {
+            const res = await fetch('/api/db/add', { method: 'POST', body: formData });
+            const data = await res.json();
+            if(res.ok) {
+                document.getElementById('db-status').innerText = `DB Total: ${data.db_count} images`;
+                document.getElementById('dbLabel').value = '';
+            } else throw new Error(data.error);
+        } catch(err) {
+            alert(err.message);
+        } finally {
+            setLoad(false);
+            e.target.value = ''; // reset
+        }
+    });
+
+    async function clearDb() {
+        if(!confirm("Are you sure you want to delete all images in the database?")) return;
+        setLoad(true, "Clearing DB...");
+        try {
+            await fetch('/api/db/clear', { method: 'POST' });
+            document.getElementById('db-status').innerText = "DB Cleared.";
+            document.getElementById('resultsGrid').innerHTML = '<div class="empty-state">Database is empty. Add images to test retrieval.</div>';
+            document.getElementById('result-count').innerText = "0";
+        } catch(err) {
+            console.error(err);
+        } finally {
+            setLoad(false);
+        }
+    }
+</script>
+</body>
+</html>
